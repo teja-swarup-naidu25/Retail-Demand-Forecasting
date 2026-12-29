@@ -1,0 +1,18 @@
+PROJECT 4 — RETAIL DEMAND FORECASTING & INVENTORY OPTIMISATION
+
+1. Open this folder as the VS Code project root.
+2. In PowerShell, create and activate a project environment:
+   py -3.13 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt
+3. Download the M5 source tables:
+   python scripts/download_m5.py
+4. Run the full forecasting pipeline:
+   python run_project.py
+5. Start the dashboard:
+   python -m streamlit run dashboard/app.py
+6. Run tests:
+   python -m unittest discover -s tests -v
+
+Default: store CA_1 and top 80 products selected using pre-validation sales only.
+No deep learning is used.
