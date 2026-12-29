@@ -1,0 +1,22 @@
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Large downloaded retail data must not be committed.
+data/raw/*
+!data/raw/.gitkeep
+# Derived data, trained models and generated reports are reproducible locally.
+data/processed/*
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+outputs/*
+!outputs/.gitkeep
