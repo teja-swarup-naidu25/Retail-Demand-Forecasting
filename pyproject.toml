@@ -1,0 +1,9 @@
+[project]
+name = "retail-demand-forecasting-inventory-optimisation"
+version = "1.0.0"
+description = "M5 retail demand forecasting with recursive classical ML and inventory planning"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
