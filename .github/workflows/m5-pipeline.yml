@@ -1,0 +1,80 @@
+name: Run M5 forecasting experiment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/download_m5.py"
+      - "run_project.py"
+      - "requirements.txt"
+      - ".github/workflows/m5-pipeline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m5-experiment-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  run-m5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Download and verify M5 source data
+        run: python scripts/download_m5.py
+      - name: Run chronological forecasting and inventory pipeline
+        run: python run_project.py --store CA_1 --top-items 80
+      - name: Print real model metrics
+        run: |
+          python - <<'PY'
+          import json
+          import pandas as pd
+          from pathlib import Path
+          root = Path("outputs/reports")
+          summary = json.loads((root / "project_summary.json").read_text())
+          print("SELECTED_MODEL_BY_VALIDATION_WAPE:", summary["selected_model_by_validation_wape"])
+          for label, filename in [("VALIDATION", "validation_metrics.csv"), ("TEST", "test_metrics.csv")]:
+              df = pd.read_csv(root / filename).sort_values("wape")
+              print(f"--- {label} METRICS ---")
+              print(df.to_string(index=False))
+          print("--- INVENTORY SAMPLE ---")
+          inv = pd.read_csv(root / "inventory_recommendations.csv")
+          print(inv.head(10).to_string(index=False))
+          step = Path(__import__("os").environ["GITHUB_STEP_SUMMARY"])
+          with step.open("a", encoding="utf-8") as f:
+              f.write("# M5 forecasting experiment results\n\n")
+              f.write(f"**Selected using validation WAPE:** {summary['selected_model_by_validation_wape']}\n\n")
+              f.write("## Validation metrics\n\n")
+              f.write(pd.read_csv(root / "validation_metrics.csv").sort_values("wape").to_markdown(index=False))
+              f.write("\n\n## Held-out test metrics\n\n")
+              f.write(pd.read_csv(root / "test_metrics.csv").sort_values("wape").to_markdown(index=False))
+              f.write("\n\nThe test set was not used to select the model.\n")
+          PY
+      - name: Package generated results
+        run: |
+          mkdir -p result_bundle
+          cp -r outputs/reports outputs/figures result_bundle/
+          cp -r data/processed result_bundle/processed_data
+          cp -r models result_bundle/
+          cd result_bundle
+          zip -qr ../m5-forecasting-results.zip .
+      - name: Upload real experiment outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: m5-forecasting-results
+          path: m5-forecasting-results.zip
+          retention-days: 30
